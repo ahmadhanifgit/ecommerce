@@ -138,7 +138,7 @@ const ProductDetails = () => {
       <div className="product-details-container">
         {/* Product Image */}
         <div className="product-image-section">
-          <img src={image} alt={title} className="product-image" />
+          <img src={image} alt={title} className="product-image" loading="lazy" />
         </div>
 
         {/* Product Info */}

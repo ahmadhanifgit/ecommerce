@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import "../../styles/ProductListings.css";
 import ProductCard from "../../components/Product/ProductCard";
@@ -86,13 +86,15 @@ const ProductListings = () => {
     }
   }, [products, inStockOnly, priceFilter, searchTerm, selectedCategories, sortBy]);
 
-  const toggleCategory = (category) => {
+  // useCallback keeps this reference stable so filter checkboxes that receive
+  // it as a prop don't trigger unnecessary re-renders.
+  const toggleCategory = useCallback((category) => {
     setSelectedCategories((prevCategories) =>
       prevCategories.includes(category)
         ? prevCategories.filter((item) => item !== category)
         : [...prevCategories, category]
     );
-  };
+  }, []);
 
   /*const toggleRating = (value) => {
     setSelectedRatings((prevRatings) =>

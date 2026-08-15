@@ -45,6 +45,7 @@ function Cart() {
                   src={item.image || "https://via.placeholder.com/150"}
                   alt={title}
                   className="cart-item-image"
+                  loading="lazy"
                 />
 
                 <div className="cart-item-info">

@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useWishlist } from "../../context/WishlistContext";
 import { useCart } from "../../context/CartContext";
@@ -8,10 +9,10 @@ function Wishlist() {
   const { addToCart } = useCart();
 
   /** Move a product from wishlist to cart, then remove it from wishlist */
-  const handleMoveToCart = (product) => {
+  const handleMoveToCart = useCallback((product) => {
     addToCart(product, 1);
     removeFromWishlist(product._id || product.id);
-  };
+  }, [addToCart, removeFromWishlist]);
 
   // --- Empty state ---
   if (wishlistItems.length === 0) {
@@ -50,7 +51,12 @@ function Wishlist() {
             <div className="wishlist-card" key={itemId}>
               {/* Product image — clicking navigates to details */}
               <Link to={`/details/${itemId}`} className="wishlist-card-img-link">
-                <img src={image} alt={title} className="wishlist-card-img" />
+                <img
+                  src={image}
+                  alt={title}
+                  className="wishlist-card-img"
+                  loading="lazy"
+                />
               </Link>
 
               <div className="wishlist-card-body">

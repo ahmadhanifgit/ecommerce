@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useCallback, useMemo } from "react";
 import useLocalStorage from "../hooks/useLocalStorage";
 
 const CartContext = createContext();
@@ -8,17 +8,18 @@ export const useCart = () => useContext(CartContext);
 /**
  * CartProvider
  *
- * Manages cart state and exposes cart operations via CartContext.
- * Cart items are automatically persisted to localStorage via the
- * useLocalStorage hook — no manual read/write boilerplate needed.
+ * All mutation functions are wrapped in useCallback so their references stay
+ * stable across re-renders. This is essential for React.memo on child
+ * components (e.g. ProductCard) to actually skip re-renders — if the
+ * function references change every render, memo can never bail out.
+ *
+ * Derived values (cartCount, cartTotal) are memoized with useMemo so they
+ * only recompute when cartItems changes.
  */
 function CartProvider({ children }) {
-  // useLocalStorage replaces the manual useState initializer + useEffect sync.
-  // It reads "cartItems" from localStorage on first render and writes back
-  // automatically on every state change.
   const [cartItems, setCartItems] = useLocalStorage("cartItems", []);
 
-  const addToCart = (product, quantity) => {
+  const addToCart = useCallback((product, quantity) => {
     const targetId = product._id || product.id;
     const normalizedProduct = {
       ...product,
@@ -34,31 +35,22 @@ function CartProvider({ children }) {
       if (existingItem) {
         return prevItems.map((item) =>
           (item._id || item.id) === targetId
-            ? {
-                ...item,
-                quantity: item.quantity + quantity,
-              }
+            ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       }
 
-      return [
-        ...prevItems,
-        {
-          ...normalizedProduct,
-          quantity,
-        },
-      ];
+      return [...prevItems, { ...normalizedProduct, quantity }];
     });
-  };
+  }, [setCartItems]);
 
-  const removeFromCart = (id) => {
+  const removeFromCart = useCallback((id) => {
     setCartItems((prevItems) =>
       prevItems.filter((item) => (item._id || item.id) !== id)
     );
-  };
+  }, [setCartItems]);
 
-  const increaseCartQuantity = (id) => {
+  const increaseCartQuantity = useCallback((id) => {
     setCartItems((prevItems) =>
       prevItems.map((item) =>
         (item._id || item.id) === id
@@ -72,50 +64,59 @@ function CartProvider({ children }) {
           : item
       )
     );
-  };
+  }, [setCartItems]);
 
-  const decreaseCartQuantity = (id) => {
+  const decreaseCartQuantity = useCallback((id) => {
     setCartItems((prevItems) =>
       prevItems
         .map((item) =>
           (item._id || item.id) === id
-            ? {
-                ...item,
-                quantity: item.quantity - 1,
-              }
+            ? { ...item, quantity: item.quantity - 1 }
             : item
         )
         .filter((item) => item.quantity > 0)
     );
-  };
+  }, [setCartItems]);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCartItems([]);
-  };
+  }, [setCartItems]);
 
-  const cartCount = cartItems.reduce(
-    (total, item) => total + item.quantity,
-    0
+  const cartCount = useMemo(
+    () => cartItems.reduce((total, item) => total + item.quantity, 0),
+    [cartItems]
   );
 
-  const cartTotal = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0
+  const cartTotal = useMemo(
+    () => cartItems.reduce((total, item) => total + item.price * item.quantity, 0),
+    [cartItems]
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      cartItems,
+      addToCart,
+      removeFromCart,
+      increaseCartQuantity,
+      decreaseCartQuantity,
+      clearCart,
+      cartCount,
+      cartTotal,
+    }),
+    [
+      cartItems,
+      addToCart,
+      removeFromCart,
+      increaseCartQuantity,
+      decreaseCartQuantity,
+      clearCart,
+      cartCount,
+      cartTotal,
+    ]
   );
 
   return (
-    <CartContext.Provider
-      value={{
-        cartItems,
-        addToCart,
-        removeFromCart,
-        increaseCartQuantity,
-        decreaseCartQuantity,
-        clearCart,
-        cartCount,
-        cartTotal,
-      }}
-    >
+    <CartContext.Provider value={contextValue}>
       {children}
     </CartContext.Provider>
   );
