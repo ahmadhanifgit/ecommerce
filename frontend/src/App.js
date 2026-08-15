@@ -1,38 +1,24 @@
 import { lazy, Suspense } from "react";
-import Header from "./components/Header/Header";
-import Footer from "./components/Footer/Footer";
-import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
+import Header from "./shared/components/Header/Header";
+import Footer from "./shared/components/Footer/Footer";
+import ErrorBoundary from "./shared/components/ErrorBoundary/ErrorBoundary";
 
-import CartProvider from "./context/CartContext";
-import WishlistProvider from "./context/WishlistContext";
-import AuthProvider from "./context/AuthContext";
-import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
+import CartProvider from "./features/cart/CartContext";
+import WishlistProvider from "./features/wishlist/WishlistContext";
+import AuthProvider from "./features/auth/AuthContext";
+import ProtectedRoute from "./shared/components/ProtectedRoute/ProtectedRoute";
 
 import { Routes, Route } from "react-router-dom";
 
-/**
- * Page-level lazy imports
- *
- * React.lazy() splits each page into its own JS chunk. The browser only
- * downloads a page's bundle the first time the user navigates to it,
- * rather than downloading everything upfront.
- *
- * Header, Footer, Providers, ProtectedRoute, and ErrorBoundary are NOT
- * lazy-loaded — they must be available immediately on every route.
- */
-const Home            = lazy(() => import("./pages/Home/Home"));
-const ProductListings = lazy(() => import("./pages/ProductListings/ProductListings"));
-const ProductDetails  = lazy(() => import("./pages/ProductDetails/ProductDetails"));
-const Cart            = lazy(() => import("./pages/Cart/Cart"));
-const Wishlist        = lazy(() => import("./pages/Wishlist/Wishlist"));
-const Login           = lazy(() => import("./pages/Auth/Login"));
-const Signup          = lazy(() => import("./pages/Auth/Signup"));
-const Checkout        = lazy(() => import("./pages/Checkout/Checkout"));
+const Home            = lazy(() => import("./shared/components/Home/Home"));
+const ProductListings = lazy(() => import("./features/products/ProductListings"));
+const ProductDetails  = lazy(() => import("./features/products/ProductDetails"));
+const Cart            = lazy(() => import("./features/cart/Cart"));
+const Wishlist        = lazy(() => import("./features/wishlist/Wishlist"));
+const Login           = lazy(() => import("./features/auth/Login"));
+const Signup          = lazy(() => import("./features/auth/Signup"));
+const Checkout        = lazy(() => import("./features/checkout/Checkout"));
 
-/**
- * PageLoader — shown by Suspense while a lazy page chunk is downloading.
- * Matches the spinner style used across the app.
- */
 function PageLoader() {
   return (
     <div className="loading-state" style={{ minHeight: "60vh" }}>
@@ -50,17 +36,11 @@ function App() {
 
           <Header />
 
-          {/*
-            Suspense catches lazy-loading fallbacks.
-            ErrorBoundary (per-route) catches runtime JS errors.
-            They serve different purposes and complement each other.
-          */}
           <Suspense fallback={<PageLoader />}>
             <Routes>
 
               <Route path="/" element={<Home />} />
 
-              {/* Product Listings — wrapped in its own ErrorBoundary */}
               <Route
                 path="/listings"
                 element={
@@ -70,7 +50,6 @@ function App() {
                 }
               />
 
-              {/* Product Details — wrapped in its own ErrorBoundary */}
               <Route
                 path="/details/:id"
                 element={
@@ -82,7 +61,6 @@ function App() {
 
               <Route path="/wishlist" element={<Wishlist />} />
 
-              {/* Cart — protected + wrapped in its own ErrorBoundary */}
               <Route
                 path="/cart"
                 element={
