@@ -1,74 +1,73 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import ProductCard from "../../components/Product/ProductCard";
 import "../../styles/ProductDetails.css";
+import "../../styles/Wishlist.css";
 import { useCart } from "../../context/CartContext";
+import { useWishlist } from "../../context/WishlistContext";
+import useFetch from "../../hooks/useFetch";
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || "https://ecommercestore-frontend-backend.onrender.com/api/products";
+const API_BASE_URL =
+  process.env.REACT_APP_API_URL ||
+  "https://ecommercestore-frontend-backend.onrender.com/api/products";
 
+/**
+ * ProductDetails
+ *
+ * Fetches and displays a single product by ID, plus a list of related products
+ * from the same category.
+ *
+ * Both fetches are driven by useFetch:
+ *  - Primary fetch: /api/products/:id  — drives the main product display
+ *  - Secondary fetch: /api/products    — used to compute related products client-side
+ *
+ * useFetch handles loading, error, and AbortController cleanup automatically.
+ */
 const ProductDetails = () => {
   const { id } = useParams();
-  const [product, setProduct] = useState(null);
-  const [relatedProducts, setRelatedProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
 
-  const fetchProductDetails = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    setError(null);
+  // --- Primary fetch: single product by ID ---
+  const productUrl = id ? `${API_BASE_URL}/${id}` : null;
+  const { data: productRaw, loading, error, refetch } = useFetch(productUrl);
+
+  // Normalize the product shape (backend returns { data: {...} } or the object directly)
+  const product = useMemo(() => {
+    if (!productRaw) return null;
+    const p = productRaw.data || productRaw;
+    // Validate that the product has a recognizable ID field
+    if (!p._id && !p.id) return null;
+    return p;
+  }, [productRaw]);
+
+  // Reset quantity selector whenever we navigate to a different product
+  useEffect(() => {
     setQuantity(1);
-
-    try {
-      // 1. Fetch single product by ID from GET /api/products/:id
-      const response = await fetch(`${API_BASE_URL}/${id}`);
-      if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error("Product not found");
-        }
-        throw new Error(`Server returned error status ${response.status}`);
-      }
-      const data = await response.json();
-      const productData = data.data || data;
-
-      if (!productData || (!productData._id && !productData.id)) {
-        throw new Error("Product not found");
-      }
-
-      setProduct(productData);
-
-      // 2. Fetch related products by category from GET /api/products
-      try {
-        const allRes = await fetch(API_BASE_URL);
-        if (allRes.ok) {
-          const allData = await allRes.json();
-          const allProducts = Array.isArray(allData) ? allData : (allData.data || []);
-          const related = allProducts
-            .filter(
-              (item) =>
-                item.category === productData.category &&
-                (item._id || item.id) !== (productData._id || productData.id)
-            )
-            .slice(0, 4);
-          setRelatedProducts(related);
-        }
-      } catch (relErr) {
-        console.warn("Could not fetch related products:", relErr.message);
-      }
-    } catch (err) {
-      console.error("Failed to fetch product details:", err);
-      setError(err.message || "Failed to load product details.");
-    } finally {
-      setLoading(false);
-    }
   }, [id]);
 
-  useEffect(() => {
-    fetchProductDetails();
-  }, [fetchProductDetails]);
+  // --- Secondary fetch: all products (for related products sidebar) ---
+  // We only fetch all products once we have the primary product's category,
+  // so we can filter client-side. This avoids a redundant request on error.
+  const allProductsUrl = product ? API_BASE_URL : null;
+  const { data: allProductsRaw } = useFetch(allProductsUrl);
 
+  const relatedProducts = useMemo(() => {
+    if (!allProductsRaw || !product) return [];
+    const allProducts = Array.isArray(allProductsRaw)
+      ? allProductsRaw
+      : allProductsRaw.data || [];
+    return allProducts
+      .filter(
+        (item) =>
+          item.category === product.category &&
+          (item._id || item.id) !== (product._id || product.id)
+      )
+      .slice(0, 4);
+  }, [allProductsRaw, product]);
+
+  // --- Quantity controls ---
   const increaseQuantity = () => {
     if (product && quantity < (product.stock || 99)) {
       setQuantity(quantity + 1);
@@ -81,6 +80,7 @@ const ProductDetails = () => {
     }
   };
 
+  // --- Loading state ---
   if (loading) {
     return (
       <div className="product-details-page">
@@ -92,6 +92,7 @@ const ProductDetails = () => {
     );
   }
 
+  // --- Error / not found state ---
   if (error || !product) {
     return (
       <div className="product-details-page">
@@ -99,7 +100,7 @@ const ProductDetails = () => {
           <h3>⚠️ Unable to Load Product</h3>
           <p>{error || "Product not found"}</p>
           <div style={{ display: "flex", gap: "10px" }}>
-            <button className="retry-btn" onClick={fetchProductDetails}>
+            <button className="retry-btn" onClick={refetch}>
               Try Again
             </button>
             <Link to="/listings" className="back-btn" style={{ margin: 0 }}>
@@ -111,6 +112,7 @@ const ProductDetails = () => {
     );
   }
 
+  // --- Derived product values ---
   const title = product.name || product.title || "Product";
   //const brand = product.brand || "Generic";
   //const rating = product.rating !== undefined ? product.rating : 4.5;
@@ -123,7 +125,8 @@ const ProductDetails = () => {
     <div className="product-details-page">
       {/* Breadcrumb */}
       <div className="breadcrumb">
-        <Link to="/">Home</Link> / <Link to="/listings">Listings</Link> / <strong>{title}</strong>
+        <Link to="/">Home</Link> / <Link to="/listings">Listings</Link> /{" "}
+        <strong>{title}</strong>
       </div>
 
       {/* Back Button */}
@@ -156,7 +159,9 @@ const ProductDetails = () => {
 
           <div className="price-section">
             <span className="current-price">${product.price}</span>
-            {oldPrice > product.price && <span className="old-price">${oldPrice}</span>}
+            {oldPrice > product.price && (
+              <span className="old-price">${oldPrice}</span>
+            )}
           </div>
 
           <div className="stock">
@@ -175,16 +180,26 @@ const ProductDetails = () => {
             </button>
           </div>
 
-          <button
-            className="add-cart-btn"
-            disabled={stock <= 0}
-            onClick={() => {
-              addToCart(product, quantity);
-              setQuantity(1);
-            }}
-          >
-            {stock > 0 ? "Add to Cart" : "Out of Stock"}
-          </button>
+          <div className="product-detail-actions">
+            <button
+              className="add-cart-btn"
+              disabled={stock <= 0}
+              onClick={() => {
+                addToCart(product, quantity);
+                setQuantity(1);
+              }}
+            >
+              {stock > 0 ? "Add to Cart" : "Out of Stock"}
+            </button>
+
+            <button
+              className={`detail-wishlist-btn ${isInWishlist(product._id || product.id) ? "wishlisted" : ""}`}
+              onClick={() => toggleWishlist(product)}
+              aria-label={isInWishlist(product._id || product.id) ? "Remove from wishlist" : "Save to wishlist"}
+            >
+              {isInWishlist(product._id || product.id) ? "♥ Saved" : "♡ Save"}
+            </button>
+          </div>
         </div>
       </div>
 

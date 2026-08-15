@@ -1,37 +1,29 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext } from "react";
+import useLocalStorage from "../hooks/useLocalStorage";
 
 const CartContext = createContext();
-const STORAGE_KEY = "cartItems";
 
 export const useCart = () => useContext(CartContext);
 
+/**
+ * CartProvider
+ *
+ * Manages cart state and exposes cart operations via CartContext.
+ * Cart items are automatically persisted to localStorage via the
+ * useLocalStorage hook — no manual read/write boilerplate needed.
+ */
 function CartProvider({ children }) {
-  const [cartItems, setCartItems] = useState(() => {
-    if (typeof window === "undefined") {
-      return [];
-    }
-
-    try {
-      const savedCart = localStorage.getItem(STORAGE_KEY);
-      return savedCart ? JSON.parse(savedCart) : [];
-    } catch (error) {
-      console.error("Failed to load cart from localStorage", error);
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cartItems));
-    }
-  }, [cartItems]);
+  // useLocalStorage replaces the manual useState initializer + useEffect sync.
+  // It reads "cartItems" from localStorage on first render and writes back
+  // automatically on every state change.
+  const [cartItems, setCartItems] = useLocalStorage("cartItems", []);
 
   const addToCart = (product, quantity) => {
     const targetId = product._id || product.id;
     const normalizedProduct = {
       ...product,
       id: targetId,
-      title: product.name || product.title || "Product"
+      title: product.name || product.title || "Product",
     };
 
     setCartItems((prevItems) => {

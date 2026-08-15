@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "car-dealership-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "C:/Users/ahmad/Downloads/car_dealership_frontend", "run", "dev", "--", "--port", "5175", "--strictPort"],
+      "port": 5175
+    }
+  ]
+}

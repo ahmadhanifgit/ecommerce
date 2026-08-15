@@ -147,3 +147,45 @@
     text-decoration:none;
     color:inherit;
 }
+
+/* Detail page — action row with Add to Cart + Save buttons side by side */
+.product-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.detail-wishlist-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 13px 22px;
+    background: #fff;
+    color: #6b7280;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.detail-wishlist-btn:hover {
+    color: #ef4444;
+    border-color: #fca5a5;
+    background: #fef2f2;
+    transform: translateY(-1px);
+}
+
+.detail-wishlist-btn.wishlisted {
+    color: #ef4444;
+    border-color: #fca5a5;
+    background: #fef2f2;
+}
+
+.detail-wishlist-btn.wishlisted:hover {
+    color: #b91c1c;
+    border-color: #f87171;
+    background: #fee2e2;
+}

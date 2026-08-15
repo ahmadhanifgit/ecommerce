@@ -5,11 +5,13 @@ import Home from "./pages/Home/Home";
 import ProductListings from "./pages/ProductListings/ProductListings";
 import ProductDetails from "./pages/ProductDetails/ProductDetails";
 import Cart from "./pages/Cart/Cart";
+import Wishlist from "./pages/Wishlist/Wishlist";
 import Login from "./pages/Auth/Login";
 import Signup from "./pages/Auth/Signup";
 import Checkout from "./pages/Checkout/Checkout";
 
 import CartProvider from "./context/CartContext";
+import WishlistProvider from "./context/WishlistContext";
 import AuthProvider from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 
@@ -22,59 +24,66 @@ function App() {
   return (
     <AuthProvider>
       <CartProvider>
+        <WishlistProvider>
 
-        <Header />
+          <Header />
 
-        <Routes>
+          <Routes>
 
-          <Route
-            path="/"
-            element={<Home />}
-          />
+            <Route
+              path="/"
+              element={<Home />}
+            />
 
-          <Route
-            path="/listings"
-            element={<ProductListings />}
-          />
+            <Route
+              path="/listings"
+              element={<ProductListings />}
+            />
 
-          <Route
-            path="/details/:id"
-            element={<ProductDetails />}
-          />
+            <Route
+              path="/details/:id"
+              element={<ProductDetails />}
+            />
 
-          {/* Protected Routes — require authentication */}
-          <Route
-            path="/cart"
-            element={
-              <ProtectedRoute>
-                <Cart />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/wishlist"
+              element={<Wishlist />}
+            />
 
-          <Route
-            path="/login"
-            element={<Login />}
-          />
+            {/* Protected Routes — require authentication */}
+            <Route
+              path="/cart"
+              element={
+                <ProtectedRoute>
+                  <Cart />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/signup"
-            element={<Signup />}
-          />
+            <Route
+              path="/login"
+              element={<Login />}
+            />
 
-          <Route
-            path="/checkout"
-            element={
-              <ProtectedRoute>
-                <Checkout />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/signup"
+              element={<Signup />}
+            />
 
-        </Routes>
+            <Route
+              path="/checkout"
+              element={
+                <ProtectedRoute>
+                  <Checkout />
+                </ProtectedRoute>
+              }
+            />
 
-        <Footer />
+          </Routes>
 
+          <Footer />
+
+        </WishlistProvider>
       </CartProvider>
     </AuthProvider>
   );

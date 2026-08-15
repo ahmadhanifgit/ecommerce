@@ -1,14 +1,32 @@
-import { useMemo, useState, useEffect, useCallback } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "../../styles/ProductListings.css";
 import ProductCard from "../../components/Product/ProductCard";
+import useFetch from "../../hooks/useFetch";
 
-const API_URL = process.env.REACT_APP_API_URL || "https://ecommercestore-frontend-backend.onrender.com/api/products";
+const API_URL =
+  process.env.REACT_APP_API_URL ||
+  "https://ecommercestore-frontend-backend.onrender.com/api/products";
 
+/**
+ * ProductListings
+ *
+ * Displays a filterable, sortable grid/list of products fetched from the API.
+ *
+ * Fetch logic is handled entirely by useFetch — no manual useState/useEffect/
+ * useCallback fetch boilerplate needed here. The component focuses purely on
+ * filtering, sorting, and rendering.
+ */
 const ProductListings = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // useFetch manages loading / error / data states and re-fetches if API_URL changes.
+  // `refetch` is a stable callback to manually retry on error.
+  const { data: rawData, loading, error, refetch } = useFetch(API_URL);
+
+  // Normalize response: backend may return an array or { data: [...] }
+  const products = useMemo(() => {
+    if (!rawData) return [];
+    return Array.isArray(rawData) ? rawData : rawData.data || [];
+  }, [rawData]);
 
   const [view, setView] = useState("grid");
   const [selectedCategories, setSelectedCategories] = useState([]);
@@ -20,29 +38,6 @@ const ProductListings = () => {
 
   const searchTerm = (searchParams.get("q") || "").trim().toLowerCase();
   //const minRating = selectedRatings.includes("4") ? 4 : selectedRatings.includes("3") ? 3 : 0;
-
-  const fetchProducts = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await fetch(API_URL);
-      if (!response.ok) {
-        throw new Error(`Server returned error status ${response.status}`);
-      }
-      const data = await response.json();
-      const productList = Array.isArray(data) ? data : (data.data || []);
-      setProducts(productList);
-    } catch (err) {
-      console.error("Failed to fetch products from backend API:", err);
-      setError("Unable to load products. Please check if the backend server is running.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
 
   const filteredProducts = useMemo(() => {
     const result = products.filter((product) => {
@@ -77,7 +72,9 @@ const ProductListings = () => {
 
     switch (sortBy) {
       case "newest":
-        return [...result].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        return [...result].sort(
+          (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+        );
       case "price-low":
         return [...result].sort((a, b) => a.price - b.price);
       case "price-high":
@@ -104,6 +101,7 @@ const ProductListings = () => {
         : [...prevRatings, value]
     );
   };*/
+
   return (
     <div className="product-listings">
       <div className="breadcrumb">
@@ -119,16 +117,18 @@ const ProductListings = () => {
           <div className="filter-group">
             <h4>Category</h4>
 
-            {['Electronics', 'Fashion', 'Home & Living', 'Kitchen', 'Sports & Outdoor'].map((category) => (
-              <label key={category}>
-                <input
-                  type="checkbox"
-                  checked={selectedCategories.includes(category)}
-                  onChange={() => toggleCategory(category)}
-                />
-                {category}
-              </label>
-            ))}
+            {["Electronics", "Fashion", "Home & Living", "Kitchen", "Sports & Outdoor"].map(
+              (category) => (
+                <label key={category}>
+                  <input
+                    type="checkbox"
+                    checked={selectedCategories.includes(category)}
+                    onChange={() => toggleCategory(category)}
+                  />
+                  {category}
+                </label>
+              )
+            )}
           </div>
 
           <div className="filter-group">
@@ -249,7 +249,7 @@ const ProductListings = () => {
             <div className="error-state">
               <h3>⚠️ Connection Error</h3>
               <p>{error}</p>
-              <button className="retry-btn" onClick={fetchProducts}>
+              <button className="retry-btn" onClick={refetch}>
                 Retry
               </button>
             </div>
@@ -257,7 +257,11 @@ const ProductListings = () => {
             <div className={view === "grid" ? "products-grid" : "products-list"}>
               {filteredProducts.length > 0 ? (
                 filteredProducts.map((product) => (
-                  <ProductCard key={product._id || product.id} product={product} showAddToCartButton />
+                  <ProductCard
+                    key={product._id || product.id}
+                    product={product}
+                    showAddToCartButton
+                  />
                 ))
               ) : (
                 <h2>No Products Found</h2>

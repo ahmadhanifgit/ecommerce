@@ -1,23 +1,29 @@
 import "../../styles/ProductCard.css";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import { useWishlist } from "../../context/WishlistContext";
 
 function ProductCard({ product, variant = "default", showAddToCartButton = false }) {
   const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
   const navigate = useNavigate();
 
   if (!product) return null;
 
   const productId = product._id || product.id;
   const productTitle = product.name || product.title || "Product";
-  //following code commented out as product rating and reviews are not available from the backend and they were showing default values hardcoded
-  //const productRating = product.rating !== undefined ? product.rating : 4.5;
-  //const productReviews = product.reviews !== undefined ? product.reviews : 12;
+  const wishlisted = isInWishlist(productId);
 
   const handleAddToCart = (event) => {
     event.preventDefault();
     event.stopPropagation();
     addToCart(product, 1);
+  };
+
+  const handleToggleWishlist = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    toggleWishlist(product);
   };
 
   const handleCardClick = () => {
@@ -39,6 +45,17 @@ function ProductCard({ product, variant = "default", showAddToCartButton = false
       role="button"
       tabIndex={0}
     >
+      {/* Wishlist toggle button — overlaid on the image */}
+      <button
+        type="button"
+        className={`wishlist-btn ${wishlisted ? "wishlisted" : ""}`}
+        onClick={handleToggleWishlist}
+        aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+        title={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+      >
+        {wishlisted ? "♥" : "♡"}
+      </button>
+
       <img
         src={product.image}
         alt={productTitle}
@@ -51,10 +68,6 @@ function ProductCard({ product, variant = "default", showAddToCartButton = false
         <p className="price">${product.price}</p>
 
         <p className="category">{product.category}</p>
-
-        {/*<p className="rating">
-          ⭐ {productRating} ({productReviews})
-        </p>*/}
       </div>
 
       {showAddToCartButton && (
